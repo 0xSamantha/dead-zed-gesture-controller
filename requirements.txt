@@ -1,0 +1,10 @@
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+PyAutoGUI==0.9.54
+pynput==1.8.1
+# PyObjC 12 incorrectly advertises Python 3.9 support; use matching wheels.
+pyobjc-core==11.1; sys_platform == 'darwin'
+pyobjc-framework-Cocoa==11.1; sys_platform == 'darwin'
+pyobjc-framework-Quartz==11.1; sys_platform == 'darwin'
+pyobjc-framework-ApplicationServices==11.1; sys_platform == 'darwin'
+pyobjc-framework-CoreText==11.1; sys_platform == 'darwin'
