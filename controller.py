@@ -38,13 +38,13 @@ def select_hands(detections, aim_hand):
 
 
 class Controller:
-    def __init__(self, output, bounds, smoothing=0.35, clock=time.monotonic, menu=False, two_hand=False):
+    def __init__(self, output, bounds, smoothing=0.35, clock=time.monotonic, two_hand=False, repeat=False):
         x, y, width, height = bounds
         if width < 2 or height < 2 or not 0 < smoothing <= 1:
             raise ValueError('Bounds must be at least 2x2 and smoothing in (0, 1].')
         self.output, self.bounds, self.smoothing, self.clock = output, bounds, smoothing, clock
-        self.menu = menu
         self.two_hand = two_hand
+        self.repeat = repeat
         self.trigger_ready = False
         self.armed = False
         self.position = None
@@ -66,15 +66,6 @@ class Controller:
         self.ready = False
         self.palm_since = None
         self.reloaded = False
-
-    def set_menu(self, menu, bounds):
-        if bounds[2] < 2 or bounds[3] < 2:
-            raise ValueError('Bounds must be at least 2x2.')
-        enabled = self.armed
-        self.disarm()
-        self.menu, self.bounds = menu, bounds
-        if enabled:
-            self.arm()
 
     def wait_for_hand(self):
         # Forget gesture edges, but keep the user's enabled/paused choice.
@@ -113,7 +104,7 @@ class Controller:
         pinch = math.dist(points[4], points[8]) / scale
         # Hysteresis avoids repeated shots from jitter. Require an open pinch
         # after arming; an already closed hand must never fire on startup.
-        if self.two_hand and not self.menu:
+        if self.two_hand:
             if trigger is False:
                 self.trigger_ready = True
             elif trigger is None:
@@ -121,10 +112,16 @@ class Controller:
             elif trigger is True and self.trigger_ready and now - self.last_shot >= 0.25:
                 self.output.click()
                 self.last_shot = now
+                # One shot per fist closure unless hold-to-repeat is enabled, so
+                # the fist that pressed Start in a menu cannot keep firing as the
+                # game begins.
+                if not self.repeat:
+                    self.trigger_ready = False
             if trigger is None:
                 return 'AIMING - show other hand open, then close fist to fire'
             if not self.trigger_ready:
-                return 'AIMING - open firing hand before shooting'
+                return ('AIMING - open the firing hand before the next shot' if not self.repeat
+                        else 'AIMING - open firing hand before shooting')
             if trigger == 'transition':
                 return 'AIMING - close all four fingers to finish fist'
             return 'FIRING - open firing hand to stop' if trigger else 'AIMING - close other fist to fire'
@@ -139,7 +136,7 @@ class Controller:
             self.ready = False
         palm = all(points[tip][1] < points[joint][1] - 0.025
                    for tip, joint in ((8, 6), (12, 10), (16, 14), (20, 18))) and pinch > 0.5
-        if palm and not self.menu:
+        if palm:
             if self.palm_since is None:
                 self.palm_since = now
             if not self.reloaded and now - self.palm_since >= 0.6:
@@ -148,5 +145,4 @@ class Controller:
         else:
             self.palm_since = None
             self.reloaded = False
-        return ('MENU - move hand to point; pinch to click' if self.menu else
-                'LIVE - pinch to shoot; open palm to reload')
+        return 'LIVE - pinch to shoot; open palm to reload'

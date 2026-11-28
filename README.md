@@ -31,8 +31,8 @@ macOS may require Accessibility and Input Monitoring for your Terminal/Python ho
 1. Keep the camera preview visible beside the game if possible. Start with thumb/index separated.
 2. Press **F8** (on some Macs **Fn+F8**). A three-second countdown gives you time to click the game and focus it. Focus the game before the countdown ends.
 3. Move your hand to aim. The base of the index finger anchors the cursor so pinching moves it less than fingertip aiming would.
-4. Pinch thumb/index once per shot; separate fully between shots. Holding a pinch does not auto-fire. Aim/firing feel still needs hands-on validation.
-5. Hold an open palm for 0.6 seconds to press R once. Lower fingers before another reload.
+4. With the default two-hand control, close all four fingers of the other hand into a fist once per shot and open them again to stop. With `--shooting pinch`, pinch thumb/index once per shot instead; separate fully between shots. Holding a pose does not auto-fire. Aim/firing feel still needs hands-on validation.
+5. Press R to reload in two-hand mode. With `--shooting pinch`, hold an open palm for 0.6 seconds to press R once; lower fingers before another reload.
 6. **F9** or **Esc** pauses globally. Lost hand tracking suspends input; returning resumes aiming without re-arming. Q quits when the preview is focused; Ctrl+C quits from Terminal. Moving the physical mouse to a primary-screen corner also triggers PyAutoGUI's stop mechanism.
 
 Input goes to whichever app is focused; automatic game focus detection is not implemented. Pause before switching apps. No keys or mouse buttons are held down.
@@ -45,7 +45,7 @@ By default, the central 70% of the mirrored camera view maps to the primary scre
 ./run.sh --mode external-game --bounds 100 200 800 600
 ```
 
-The numbers are an example, not a measured Dead Zed rectangle. Calibrate at the game's center and four corners. The primary screen only is supported. Use `--smoothing 0.5` for faster response or `--smoothing 0.2` for steadier movement; the default is 0.35. Camera device **3** (your FaceTime HD camera) is the default for preview and external-game mode. Override it with `--device NUMBER` if needed.
+The numbers are an example, not a measured Dead Zed rectangle. Calibrate at the game's center and four corners. The primary screen only is supported. Use `--smoothing 0.5` for faster response or `--smoothing 0.2` for steadier movement; the default is 0.35. Camera device **2** (your FaceTime HD camera) is the default for preview and external-game mode. Camera indexes shift when OBS Virtual Camera starts or stops, so if the preview shows the wrong picture try `--device 0`, `--device 1` or `--device 2`.
 
 ## Verification and remaining test
 
@@ -57,20 +57,19 @@ The upstream source and Apache license are preserved under `vendor/hand-gesture-
 
 ## Controls TL;DR
 
-- Move one hand: aim / move the pointer.
-- Pinch thumb and index: one shot / one menu click. Separate fingers before another click.
-- Open palm for 0.6 seconds: reload in game mode.
+- Move the aiming hand (right by default): aim / move the pointer.
+- Close the other hand into a fist: one shot or one menu click. Open all four fingers fully before the next shot; a fist that stays closed does not repeat. Add `--fist-repeat` to spray while the fist stays closed. With `--shooting pinch`, pinch thumb and index instead.
+- R: reload in two-hand mode. With `--shooting pinch`, hold an open palm for 0.6 seconds.
 - F8: enable control after three seconds. F9 or Esc: pause. On some Macs hold Fn with the function key.
-- F7: switch between GAME and MENU mode. Switching preserves whether control is enabled or paused; no new countdown is needed.
-- MENU mode covers the entire primary screen, including menu items outside your game bounds. It disables the reload gesture. Move onto an item, then pinch to select it. F7 switches back to the configured game bounds.
+- One mode covers the whole primary screen, so the same fist click presses Start/Continue in the menu and fires in the game. There is no mode to switch mid-game; use `--bounds` only when you want the aim area limited to the game canvas.
 - Q with camera preview focused, or Ctrl+C in Terminal: quit.
-- Practice preview uses A to arm, P to pause and M to switch menu/game; it never moves the real pointer.
+- Practice preview uses A to arm and P to pause; it never moves the real pointer.
 
-Restart the running controller to pick up edits. The menu behavior has been checked with simulated input; live menu selection still needs hands-on testing.
+Restart the running controller to pick up edits. Desktop-wide clicking has been checked with simulated input; live menu selection still needs hands-on testing.
 
-### If F7/F8 do nothing on your Mac
+### If F8 does nothing on your Mac
 
-Restart with `./run.sh --mode external-game` (plain `./run.sh` only previews and does not control the pointer). Click the **camera window**, press **M** for menu mode, then **A** to enable. During the three-second countdown, select the game window and show your hand with thumb/index separated. Move your hand and pinch to click. A/M/P work with the camera window selected in both modes; P pauses. F7/F8/F9 are additional global shortcuts in external-game mode only; try Fn+F7/F8/F9 if macOS treats them as media keys. Global shortcuts also need Input Monitoring permission for the app running Python. Esc pauses globally when that permission works. Ctrl+C in Terminal quits.
+Restart with `./run.sh --mode external-game` (plain `./run.sh` only previews and does not control the pointer). Click the **camera window** and press **A** to enable; A and P work whenever the camera window is focused. During the three-second countdown, select the game window and show both hands open. Move the aiming hand to aim and close the other hand into a fist to click. F8 and F9 are additional global shortcuts in external-game mode only; try Fn+F8/F9 if macOS treats them as media keys. Global shortcuts also need Input Monitoring permission for the app running Python. Esc pauses globally when that permission works. Ctrl+C in Terminal quits.
 
 ### Hand dots appear, but the pointer does not move
 
@@ -92,19 +91,20 @@ Quit the old controller, then run:
 ./run.sh --mode external-game --shooting two-hand
 ```
 
-Camera device 3 remains the default. Click the camera window and press A, then select the game during the countdown.
+Camera device 2 is the default, so `./run.sh --mode external-game` is enough. Click the camera window and press A, then select the game during the countdown.
 
 - **Right hand:** move to aim; keep its shape comfortable and steady.
-- **Left hand:** show it open first, then close all four fingers into a fist to fire repeatedly (up to four clicks per second). Open all four fingers to stop. Thumb position does not matter.
+- **Left hand:** show it open first, then close all four fingers into a fist to fire one shot — or one menu click. Open the fist fully again before the next shot. Thumb position does not matter.
+- A closed fist never repeats by itself, so the fist that clicks Start in the menu cannot keep firing once the game begins. Add `--fist-repeat` when you want hold-to-spray (up to four clicks per second) and accept that the fist must then be held only while actually shooting.
 - Keep both hands visible and separated in the camera view. The overlay reports the aiming hand and FIST / OPEN / TRIGGER UNKNOWN.
 - An unseen or uncertain firing hand stops shooting. Open it before closing it again to resume. Losing the aiming hand suspends input; returning resumes aiming without A/F8. Show the firing hand open before shooting again.
 - **R:** reload. Open-palm reload is disabled during two-hand gameplay so aiming does not trigger reloads.
-- **M** in the camera window / global **F7:** switch menu/game without re-arming. Menu mode uses the aiming hand's pinch to click once; the other fist cannot click menus.
+- The aim area covers the whole primary screen, so the same fist click presses menu buttons and fires in game; there is no mode to switch mid-game. Add `--bounds` only to restrict aim to the game canvas.
 - **P** in the camera window / global **F9 or Esc:** pause. **Q** in the camera window or **Ctrl+C** in Terminal: quit.
 
-For left-hand aiming and right-fist firing, add `--aim-hand left`. For a practice run without mouse output, use `./run.sh --shooting two-hand`. To return to one-hand aiming/pinch firing, use `--shooting pinch`. Two-hand control is now the default. Repeated firing sends individual clicks, never a held mouse button.
+For left-hand aiming and right-fist firing, add `--aim-hand left`. For a practice run without mouse output, use `./run.sh --shooting two-hand`. To return to one-hand aiming/pinch firing, use `--shooting pinch`. Two-hand control is now the default. Every shot is an individual click, never a held mouse button; `--fist-repeat` repeats those clicks while the fist stays closed.
 
-Simulated tests check repeat timing, open-hand stop, startup and tracking-loss suppression, consistent hand roles and menu clicks. Live two-hand recognition and aiming comfort still need checking with your camera.
+Simulated tests check one shot per fist closure, the opt-in repeat timing, open-hand reset, startup and tracking-loss suppression, consistent hand roles and desktop-wide bounds. Live two-hand recognition and aiming comfort still need checking with your camera.
 
 ### Only one hand is tracked
 
@@ -112,11 +112,11 @@ Two-hand mode is now the default, including when launching with no shooting opti
 
 ### Fist tracked but not firing
 
-Restart after the fist-transition fix. The controller now remembers the initial open hand as fingers bend into a fist. CLOSING/OPENING is a visible in-between pose: it does not fire, but it no longer clears that readiness. FIRING HAND LOST still clears readiness; show an open hand again after it returns. In GAME mode, open the left hand once, then close all four fingers. MENU mode uses an aiming-hand pinch instead of the fist trigger.
+Restart after the fist-transition fix. The controller now remembers the initial open hand as fingers bend into a fist. CLOSING/OPENING is a visible in-between pose: it does not fire, but it no longer clears that readiness. FIRING HAND LOST still clears readiness; show an open hand again after it returns. Open the firing hand once, then close all four fingers. An aiming-hand pinch never fires in two-hand mode.
 
-### Switching menu/game without leaving the game window
+### Starting the game and playing without switching modes
 
-Enable once, then keep the game selected. Use global **F7** (possibly **Fn+F7**) to switch MENU/GAME without clicking the camera window. Switching now preserves the enabled state. In MENU, pinch with the aiming hand to click Continue; then switch to GAME with F7. Open the firing hand once before closing it to shoot. Temporary loss of view does not require another countdown: no input is sent while the aiming hand is missing, and aiming resumes when it returns. Explicit P/F9/Esc pause still stays paused until you enable again. The controller never sends Esc on tracking loss; a game may open its own pause menu when it loses focus. Global hotkeys require Input Monitoring permission.
+Enable once, then keep the game window selected. One mode covers the entire primary screen, so the same fist click hits Start/Continue in the menu and then fires in game; there is no F7 toggle and no need to click the camera window again. Temporary loss of view does not require another countdown: no input is sent while the aiming hand is missing, and aiming resumes when it returns. Explicit P/F9/Esc pause still stays paused until you enable again. The controller never sends Esc on tracking loss; a game may open its own pause menu when it loses focus. Global hotkeys require Input Monitoring permission.
 
 ### FIRING is shown but the game does not fire
 

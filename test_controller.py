@@ -82,21 +82,21 @@ class Tests(unittest.TestCase):
         self.assertTrue(100 < x < 899)
         self.assertTrue(200 < y < 799)
 
-    def test_menu_clicks_without_reloading(self):
-        c = Controller(self.output, (0, 0, 1440, 900),
-                       clock=lambda: self.now, menu=True)
+    def test_desktop_bounds_click_and_reload_in_one_mode(self):
+        c = Controller(self.output, (0, 0, 1440, 900), clock=lambda: self.now)
         c.arm()
         c.update(hand(palm=True))
         self.now = 1
         status = c.update(hand(palm=True))
+        self.assertIn('LIVE', status)
+        self.assertEqual(self.output.keys, ['r'])
+        c.update(hand())
         c.update(hand(True))
-        self.assertIn('MENU', status)
-        self.assertEqual(self.output.keys, [])
         self.assertEqual(self.output.shots, 1)
 
-    def test_two_hand_fist_repeats_and_open_stops(self):
+    def test_fist_repeat_option_fires_while_held(self):
         c = Controller(self.output, (100, 200, 800, 600),
-                       clock=lambda: self.now, two_hand=True)
+                       clock=lambda: self.now, two_hand=True, repeat=True)
         c.arm()
         c.update(hand(), True)  # Startup closed hand must not shoot.
         self.assertEqual(self.output.shots, 0)
@@ -113,6 +113,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.output.shots, 2)
         self.assertEqual(self.output.keys, [])
         self.assertTrue(all(p == self.output.moves[0] for p in self.output.moves))
+
+    def test_held_fist_fires_once_by_default(self):
+        c = Controller(self.output, (100, 200, 800, 600),
+                       clock=lambda: self.now, two_hand=True)
+        c.arm()
+        c.update(hand(), False)
+        c.update(hand(), True)       # The fist that clicks Start in a menu.
+        self.assertEqual(self.output.shots, 1)
+        self.now = 0.5
+        c.update(hand(), True)       # Still closed while the game loads.
+        self.assertEqual(self.output.shots, 1)
+        self.now = 1
+        c.update(hand(), True)
+        self.assertEqual(self.output.shots, 1)
+        c.update(hand(), False)      # Open the fist...
+        c.update(hand(), True)       # ...then close it to shoot deliberately.
+        self.assertEqual(self.output.shots, 2)
 
     def test_two_hand_loss_requires_open_hand_before_resuming(self):
         c = Controller(self.output, (0, 0, 800, 600),
@@ -185,34 +202,21 @@ class Tests(unittest.TestCase):
         aim, _ = select_hands([('Right', 0.5, right)], 'Right')
         self.assertIsNone(aim)
 
-    def test_two_hand_menu_uses_pinch_not_fist(self):
-        c = Controller(self.output, (0, 0, 800, 600),
-                       clock=lambda: self.now, menu=True, two_hand=True)
+    def test_two_hand_fist_fires_and_pinch_never_clicks(self):
+        c = Controller(self.output, (0, 0, 1440, 900),
+                       clock=lambda: self.now, two_hand=True)
         c.arm()
+        c.update(hand(True), False)  # Aiming-hand pinch is not a click.
+        self.assertEqual(self.output.shots, 0)
         c.update(hand(), False)
         c.update(hand(), True)
-        self.assertEqual(self.output.shots, 0)
-        c.update(hand(True), False)
         self.assertEqual(self.output.shots, 1)
 
-    def test_mode_switch_preserves_enabled_and_needs_new_gesture(self):
-        self.c.arm()
-        self.c.update(hand())
-        self.c.set_menu(True, (0, 0, 1440, 900))
-        self.assertTrue(self.c.armed)
-        self.assertTrue(self.c.menu)
-        self.c.update(hand(True))
-        self.assertEqual(self.output.shots, 0)
-        self.c.update(hand())
-        self.c.update(hand(True))
-        self.assertEqual(self.output.shots, 1)
-        self.c.set_menu(False, (100, 200, 800, 600))
-        self.assertTrue(self.c.armed)
-        self.assertFalse(self.c.menu)
-        self.assertEqual(self.c.bounds, (100, 200, 800, 600))
-        self.c.disarm()
-        self.c.set_menu(True, (0, 0, 1440, 900))
-        self.assertFalse(self.c.armed)
+    def test_invalid_bounds_and_smoothing_rejected(self):
+        with self.assertRaises(ValueError):
+            Controller(self.output, (0, 0, 1, 600))
+        with self.assertRaises(ValueError):
+            Controller(self.output, (0, 0, 800, 600), smoothing=0)
 
     def test_tracking_loss_does_not_emit_escape_or_pointer_events(self):
         self.c.arm()
